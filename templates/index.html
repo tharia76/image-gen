@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            color: #333;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 15px;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header p {
+            color: #555;
+            font-size: 1.2em;
+            font-weight: 500;
+        }
+
+        .instructions {
+            background: #fff9e6;
+            border-left: 4px solid #ffd700;
+            padding: 20px;
+            margin: 20px;
+            border-radius: 10px;
+        }
+
+        .instructions h3 {
+            color: #d97706;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+            color: #666;
+            line-height: 1.8;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+        }
+
+        .form-container {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #ff9a9e;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            color: #333;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.3em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 154, 158, 0.4);
+        }
+
+        .generate-btn:active {
+            transform: translateY(0);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #ff9a9e;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-text {
+            font-size: 1.1em;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .results {
+            padding: 40px;
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .results-header {
+            margin-bottom: 30px;
+        }
+
+        .results-header h2 {
+            color: #333;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .results-header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .images-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .image-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .image-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .image-card img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 15px 15px 0 0;
+            background: white;
+        }
+
+        .image-info {
+            padding: 15px;
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .model-badge {
+            display: inline-block;
+            background: #ff9a9e;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75em;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .success-message {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .download-btn {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: #ff9a9e;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 0.9em;
+            transition: background 0.3s;
+        }
+
+        .download-btn:hover {
+            background: #ff7a7e;
+        }
+
+        .collage-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .collage-btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .collage-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .collage-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .collage-container {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .collage-container.active {
+            display: block;
+        }
+
+        .collage-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .example-prompts {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #888;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 AI Image Generator</h1>
+            <p>Create Beautiful Images with AI</p>
+        </div>
+
+        <div class="instructions">
+            <h3>✨ Tips for Best Image Generation:</h3>
+            <ul>
+                <li><strong>Be descriptive:</strong> Use clear, detailed descriptions (e.g., "a majestic lion in the savanna", "futuristic cityscape at sunset", "portrait of a woman with flowers")</li>
+                <li><strong>Add details:</strong> Mention style, mood, lighting, composition (e.g., "photorealistic", "anime style", "vibrant colors", "soft lighting")</li>
+                <li><strong>Be creative:</strong> Describe any scene, character, object, or concept you can imagine</li>
+                <li><strong>Examples:</strong> "cyberpunk city at night", "watercolor painting of mountains", "cute cartoon cat", "abstract geometric patterns", "fantasy dragon"</li>
+            </ul>
+        </div>
+
+        <div class="form-container">
+            <form id="generateForm">
+                <div class="form-group">
+                    <label for="subject">What would you like to create? 🎨</label>
+                    <input 
+                        type="text" 
+                        id="subject" 
+                        name="subject" 
+                        placeholder="e.g., a majestic lion in the savanna, futuristic cityscape, portrait of a woman"
+                        required
+                    >
+                    <div class="example-prompts">Examples: "cyberpunk city at night", "watercolor painting of mountains", "cute cartoon cat", "abstract geometric patterns"</div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="provider">AI Model</label>
+                        <select id="provider" name="provider" required>
+                            <option value="stability" selected>Stability AI (sd3)</option>
+                            <option value="grok">Grok/xAI</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="style">Art Style (Optional)</label>
+                        <select id="style" name="style">
+                            <option value="">None (Default)</option>
+                            <option value="photorealistic">Photorealistic</option>
+                            <option value="anime">Anime</option>
+                            <option value="watercolor">Watercolor</option>
+                            <option value="oil_painting">Oil Painting</option>
+                            <option value="sketch">Sketch</option>
+                            <option value="digital_art">Digital Art</option>
+                            <option value="3d_render">3D Render</option>
+                            <option value="abstract">Abstract</option>
+                            <option value="vintage">Vintage</option>
+                            <option value="minimalist">Minimalist</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="count">Number of Images</label>
+                        <select id="count" name="count" required>
+                            <option value="1">1 Image</option>
+                            <option value="2">2 Images</option>
+                            <option value="3">3 Images</option>
+                            <option value="4">4 Images</option>
+                            <option value="5" selected>5 Images</option>
+                            <option value="6">6 Images</option>
+                            <option value="7">7 Images</option>
+                            <option value="8">8 Images</option>
+                            <option value="9">9 Images</option>
+                            <option value="10">10 Images</option>
+                            <option value="11">11 Images</option>
+                            <option value="12">12 Images</option>
+                            <option value="13">13 Images</option>
+                            <option value="14">14 Images</option>
+                            <option value="15">15 Images</option>
+                            <option value="16">16 Images</option>
+                            <option value="17">17 Images</option>
+                            <option value="18">18 Images</option>
+                            <option value="19">19 Images</option>
+                            <option value="20">20 Images</option>
+                            <option value="21">21 Images</option>
+                            <option value="22">22 Images</option>
+                            <option value="23">23 Images</option>
+                            <option value="24">24 Images</option>
+                            <option value="25">25 Images</option>
+                            <option value="26">26 Images</option>
+                            <option value="27">27 Images</option>
+                            <option value="28">28 Images</option>
+                            <option value="29">29 Images</option>
+                            <option value="30">30 Images</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="generate-btn" id="generateBtn">
+                    🎨 Generate Images
+                </button>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <div class="progress-text" id="progressText">Generating images...</div>
+            </div>
+
+            <div class="error" id="error"></div>
+        </div>
+
+        <div class="results" id="results">
+            <div class="results-header">
+                <h2>🎨 Your Generated Images</h2>
+                <p id="resultsInfo"></p>
+            </div>
+            <div class="images-grid" id="imagesGrid"></div>
+            
+            <div class="collage-section">
+                <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                    <button class="collage-btn" id="collageBtn" onclick="createCollage()">
+                        🖼️ Create Thumbnail Collage
+                    </button>
+                    <button class="collage-btn" id="svgBtn" onclick="convertToSVG()" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                        🎨 Convert to SVG
+                    </button>
+                    <button class="collage-btn" id="mandalaBtn" onclick="createMandala()" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                        🌀 Create Mandala
+                    </button>
+                </div>
+                <div class="collage-container" id="collageContainer">
+                    <h3 style="margin-bottom: 15px; color: #333;">Preview Collage</h3>
+                    <img id="collageImage" src="" alt="Thumbnail Collage">
+                    <div style="margin-top: 15px;">
+                        <a id="collageDownload" href="" download class="download-btn">📥 Download Collage</a>
+                    </div>
+                </div>
+                <div id="svgResults" style="display: none; margin-top: 20px; padding: 15px; background: #e8f5e9; border-radius: 10px;">
+                    <p id="svgInfo" style="color: #2e7d32; font-weight: 600; margin: 0;"></p>
+                </div>
+                <div id="mandalaResults" style="display: none; margin-top: 20px; padding: 15px; background: #fce4ec; border-radius: 10px;">
+                    <p id="mandalaInfo" style="color: #c2185b; font-weight: 600; margin: 0;"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('generateForm');
+        const generateBtn = document.getElementById('generateBtn');
+        const loading = document.getElementById('loading');
+        const progressText = document.getElementById('progressText');
+        const results = document.getElementById('results');
+        const imagesGrid = document.getElementById('imagesGrid');
+        const errorDiv = document.getElementById('error');
+        const resultsInfo = document.getElementById('resultsInfo');
+        let currentFolderName = null;
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const subject = document.getElementById('subject').value.trim();
+            const count = parseInt(document.getElementById('count').value);
+            const provider = document.getElementById('provider').value;
+            const style = document.getElementById('style').value;
+
+            if (!subject) {
+                showError('Please enter what you would like to create');
+                return;
+            }
+
+            // Show loading, hide results and error
+            loading.classList.add('active');
+            results.classList.remove('active');
+            errorDiv.classList.remove('active');
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Creating...';
+
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        animal: subject,  // Using 'animal' field for compatibility
+                        count: count,
+                        style: style || null,  // Use selected style or none
+                        provider: provider  // Send provider choice
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    const errorMsg = data.error || data.message || 'Failed to generate images';
+                    const details = data.details || data.traceback || '';
+                    throw new Error(errorMsg + (details ? `\n\nDetails: ${details}` : ''));
+                }
+
+                // Check if images were actually generated
+                if (!data.images || data.images.length === 0) {
+                    throw new Error('No images were generated. Please check the console for details.');
+                }
+
+                // Display results
+                displayResults(data, subject);
+                
+                // Store folder name for collage generation
+                currentFolderName = data.folder_name;
+
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                loading.classList.remove('active');
+                generateBtn.disabled = false;
+                generateBtn.textContent = '🎨 Generate Images';
+            }
+        });
+
+        function displayResults(data, subject) {
+            const modelInfo = data.model ? `Model: ${data.model}` : '';
+            const providerInfo = data.provider ? ` (${data.provider})` : '';
+            resultsInfo.textContent = `Generated ${data.count} image(s) of "${subject}"${modelInfo ? ` | ${modelInfo}${providerInfo}` : ''}`;
+            
+            imagesGrid.innerHTML = '';
+            
+            // Reset collage, SVG, and mandala displays
+            const collageContainer = document.getElementById('collageContainer');
+            collageContainer.classList.remove('active');
+            const svgResults = document.getElementById('svgResults');
+            svgResults.style.display = 'none';
+            const mandalaResults = document.getElementById('mandalaResults');
+            mandalaResults.style.display = 'none';
+            
+            data.images.forEach((imageUrl, index) => {
+                const card = document.createElement('div');
+                card.className = 'image-card';
+                
+                const img = document.createElement('img');
+                img.src = imageUrl;
+                img.alt = `${subject} - Image ${index + 1}`;
+                img.loading = 'lazy';
+                
+                const info = document.createElement('div');
+                info.className = 'image-info';
+                
+                const imageNumber = document.createElement('div');
+                imageNumber.textContent = `Image ${index + 1}`;
+                info.appendChild(imageNumber);
+                
+                // Add model badge
+                if (data.model) {
+                    const modelBadge = document.createElement('div');
+                    modelBadge.className = 'model-badge';
+                    // Format model name (show shorter version if it's a long path)
+                    let modelDisplay = data.model;
+                    if (modelDisplay.includes('/')) {
+                        // For models like "stabilityai/stable-diffusion-xl-base-1.0", show just the last part
+                        const parts = modelDisplay.split('/');
+                        modelDisplay = parts[parts.length - 1].replace(/-/g, ' ').replace(/_/g, ' ');
+                        // Capitalize first letter of each word
+                        modelDisplay = modelDisplay.split(' ').map(word => 
+                            word.charAt(0).toUpperCase() + word.slice(1)
+                        ).join(' ');
+                    }
+                    modelBadge.textContent = modelDisplay;
+                    if (data.provider) {
+                        modelBadge.title = `${data.provider} - ${data.model}`;
+                    }
+                    info.appendChild(modelBadge);
+                }
+                
+                const downloadLink = document.createElement('a');
+                downloadLink.href = imageUrl;
+                downloadLink.download = `${subject.replace(/\s+/g, '_')}_image_${index + 1}.png`;
+                downloadLink.className = 'download-btn';
+                downloadLink.textContent = '📥 Download';
+                
+                info.appendChild(downloadLink);
+                card.appendChild(img);
+                card.appendChild(info);
+                imagesGrid.appendChild(card);
+            });
+            
+            results.classList.add('active');
+            results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function showError(message) {
+            errorDiv.textContent = `Error: ${message}`;
+            errorDiv.classList.add('active');
+        }
+
+        async function createCollage() {
+            if (!currentFolderName) {
+                showError('No images available for collage. Please generate images first.');
+                return;
+            }
+
+            const collageBtn = document.getElementById('collageBtn');
+            const collageContainer = document.getElementById('collageContainer');
+            const collageImage = document.getElementById('collageImage');
+            const collageDownload = document.getElementById('collageDownload');
+
+            // Disable button and show loading
+            collageBtn.disabled = true;
+            collageBtn.textContent = 'Creating collage...';
+            collageContainer.classList.remove('active');
+
+            try {
+                const response = await fetch('/api/create-collage', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        folder_name: currentFolderName
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || 'Failed to create collage');
+                }
+
+                // Display collage
+                collageImage.src = data.collage_url;
+                collageDownload.href = data.collage_url;
+                collageDownload.download = `${currentFolderName}_collage.png`;
+                collageContainer.classList.add('active');
+                
+                // Scroll to collage
+                collageContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            } catch (error) {
+                showError(`Failed to create collage: ${error.message}`);
+            } finally {
+                collageBtn.disabled = false;
+                collageBtn.textContent = '🖼️ Create Thumbnail Collage';
+            }
+        }
+
+        async function convertToSVG() {
+            if (!currentFolderName) {
+                showError('No images available for conversion. Please generate images first.');
+                return;
+            }
+
+            const svgBtn = document.getElementById('svgBtn');
+            const svgResults = document.getElementById('svgResults');
+            const svgInfo = document.getElementById('svgInfo');
+
+            // Disable button and show loading
+            svgBtn.disabled = true;
+            svgBtn.textContent = 'Converting to SVG...';
+            svgResults.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/convert-to-svg', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        folder_name: currentFolderName,
+                        method: 'vectorize'  // Use vectorize for true SVG paths, or 'embed' for quick embedding
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || 'Failed to convert to SVG');
+                }
+
+                // Show success message
+                svgInfo.textContent = `Successfully converted ${data.count} image(s) to SVG format. SVG files are saved alongside the PNG files in the same folder.`;
+                svgResults.style.display = 'block';
+                
+                // Scroll to results
+                svgResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            } catch (error) {
+                showError(`Failed to convert to SVG: ${error.message}`);
+            } finally {
+                svgBtn.disabled = false;
+                svgBtn.textContent = '🎨 Convert to SVG';
+            }
+        }
+
+        async function createMandala() {
+            if (!currentFolderName) {
+                showError('No images available. Please generate images and convert to SVG first.');
+                return;
+            }
+
+            const mandalaBtn = document.getElementById('mandalaBtn');
+            const mandalaResults = document.getElementById('mandalaResults');
+            const mandalaInfo = document.getElementById('mandalaInfo');
+
+            // Disable button and show loading
+            mandalaBtn.disabled = true;
+            mandalaBtn.textContent = 'Creating mandala...';
+            mandalaResults.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/create-mandala', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        folder_name: currentFolderName,
+                        segments: 8  // 8-fold symmetry (octagon mandala)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || 'Failed to create mandala');
+                }
+
+                // Show success message
+                mandalaInfo.textContent = `Successfully created ${data.count} mandala(s) with ${data.segments} segments. Mandala SVG files are saved alongside the original SVG files in the same folder.`;
+                mandalaResults.style.display = 'block';
+                
+                // Scroll to results
+                mandalaResults.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            } catch (error) {
+                showError(`Failed to create mandala: ${error.message}`);
+            } finally {
+                mandalaBtn.disabled = false;
+                mandalaBtn.textContent = '🌀 Create Mandala';
+            }
+        }
+    </script>
+</body>
+</html>
